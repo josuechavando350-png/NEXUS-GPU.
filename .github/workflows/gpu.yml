@@ -1,0 +1,34 @@
+name: gpu
+# Corre un trabajo de jobs/ en la GPU de Modal. Las claves viven en los secretos del repositorio.
+on:
+  push:
+    branches: [gpu-setup]
+    paths: ['jobs/**', '.github/workflows/gpu.yml']
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'archivo en jobs/ a correr'
+        default: 'gpu_test.py'
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install modal
+      - name: modal run
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: modal run "jobs/${{ github.event.inputs.job || 'gpu_test.py' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: out/
+          if-no-files-found: ignore
