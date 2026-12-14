@@ -14,7 +14,7 @@ import modal
 app = modal.App("nexus-3d-hunyuan")
 cache = modal.Volume.from_name("nexus-model-cache", create_if_missing=True)
 image = (
-    modal.Image.debian_slim(python_version="3.10")
+    modal.Image.debian_slim(python_version="3.11")
     .apt_install("git", "libgl1", "libglib2.0-0")
     .pip_install("torch==2.4.1", "torchvision==0.19.1", index_url="https://download.pytorch.org/whl/cu121")
     .pip_install("diffusers==0.31.0", "transformers==4.46.3", "accelerate", "einops", "omegaconf", "trimesh",
