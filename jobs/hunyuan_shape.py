@@ -19,7 +19,7 @@ image = (
     # todo en una sola instalación, con torch fijo, para que nada lo actualice y rompa torchvision
     .pip_install("torch==2.4.1", "torchvision==0.19.1", "diffusers==0.31.0", "transformers==4.46.3", "accelerate==1.1.1",
                  "einops", "omegaconf", "trimesh", "pymeshlab", "pygltflib", "xatlas", "opencv-python-headless",
-                 "numpy<2", "tqdm", "scikit-image", "huggingface_hub<0.27", "safetensors", "pillow",
+                 "numpy<2", "tqdm", "scikit-image", "huggingface_hub<0.27", "safetensors", "pillow", "fast-simplification",
                  extra_index_url="https://download.pytorch.org/whl/cu121")
     .run_commands("git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2 /opt/h3d",
                   "pip install --no-deps -e /opt/h3d")
@@ -35,7 +35,7 @@ def make(items):
     os.environ["HY3DGEN_MODELS"] = "/cache/hy3dgen"
     import torch
     from PIL import Image
-    from hy3dgen.shapegen import DegenerateFaceRemover, FaceReducer, Hunyuan3DDiTFlowMatchingPipeline
+    from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
 
     t = time.time()
     pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained("tencent/Hunyuan3D-2")
@@ -47,8 +47,11 @@ def make(items):
         t = time.time()
         mesh = pipe(image=img, num_inference_steps=50, octree_resolution=octree, num_chunks=200000,
                     generator=torch.manual_seed(2026), output_type="trimesh")[0]
-        mesh = DegenerateFaceRemover()(mesh)
-        mesh = FaceReducer()(mesh, max_facenum=400000)
+        # limpieza con trimesh (pymeshlab no carga sus plugins en esta imagen)
+        mesh.update_faces(mesh.nondegenerate_faces())
+        mesh.remove_unreferenced_vertices()
+        if len(mesh.faces) > 400000:
+            mesh = mesh.simplify_quadric_decimation(face_count=400000)
         print(name, len(mesh.faces), "caras en", round(time.time() - t, 1), "s", flush=True)
         out.append((name, mesh.export(file_type="glb")))
     return out
