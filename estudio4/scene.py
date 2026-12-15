@@ -665,7 +665,7 @@ P_K = dict(u=E("PK_U", "3.22"), y0=E("PK_Y", "5.02"), w=E("PK_W", "2.77"), d=E("
 pedestal(L1.M(xk + P_K["u"], P_K["y0"] + P_K["d"] / 2, 0, 180 + E("PK_YAW", "0")), P_K["w"], P_K["d"], P_K["h"])
 coloca_en_camara(L1, SK, "cubo_experiencias.glb", {"marco": "stone", "acero": "steel", "hueco": "hole"},
                  lambda objs: min((o.matrix_world @ v.co for o in objs for v in o.data.vertices), key=lambda p: p.z),
-                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.82"), E("CUBO_GIRO", "-20"), E("CUBO_INCL", "-15"), E("CUBO_LADEO", "8"))
+                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.82"), E("CUBO_GIRO", "0"), E("CUBO_INCL", "0"), E("CUBO_LADEO", "0"))
 
 # ---------------------------------------------------------------- lado 3: gráfica que sube (en lugar de la referencia 5)
 xc = SCP["x"]
@@ -719,7 +719,7 @@ for i, q in enumerate(json.load(open(os.path.join(OBJ, "busto21_cubos.json")))):
 bpy.context.view_layer.update()
 mn, mx = bbox(body)
 c0 = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
-Mb = (L3.M(P_B["x"] + E("BUSTO_DX", "0.15"), P_B["y0"] + P_B["d"] / 2 + E("BUSTO_DY", "0.0"), P_B["h"], E("BUSTO_YAW", "55"))
+Mb = (L3.M(P_B["x"] + E("BUSTO_DX", "0.15"), P_B["y0"] + P_B["d"] / 2 + E("BUSTO_DY", "0.0"), P_B["h"], E("BUSTO_YAW", "40"))
       @ Matrix.Scale(E("BUSTO", "2.32"), 4) @ Matrix.Translation(-c0))
 for o in body + cubes:
     o.matrix_world = Mb @ o.matrix_world
