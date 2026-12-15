@@ -509,20 +509,21 @@ def bbox(objs):
     return mn, mx
 
 
-S = E("LADO", "12.0")                 # medio lado del cuadro que recorre la cámara
+S = E("LADO", "10.0")                 # medio lado del cuadro que recorre la cámara
 R_ESQ = 2.5                           # radio del giro en las esquinas
-F = [4.2, 4.0, 3.0, 4.0]              # distancia de la cámara a la fachada de cada lado
+F = [3.0, 3.0, 4.0, 4.0]              # distancia de la cámara a la fachada de cada lado
 H_ALTO = 6.5                          # techo de las salas altas (cubo y campañas)
 CIRC = camino4.Circuito(S, R_ESQ)
 
+# Recorrido (a la derecha): entrada con el logo, lado 1 páginas web, lado 2 experiencias 3D, lado 3 campañas, lado 4 chatbots.
 # Paradas: lado, posición x sobre su recta, altura de cámara, focal/ancho y centro óptico de su imagen de referencia,
-# y la caja (fracciones del ancho de la referencia) que se muestra completa en el celular con el centro de la pieza (yc).
+# y la caja (fracciones del ancho de la referencia) que se ve completa en el celular con el centro de la pieza (yc).
 STOPS = [
-    dict(id="inicio", k=0, x=0.0, h=1.96, f=0.5635, vx=0.500, vy=0.470, caja=(0.30, 0.70), yc=0.48),
-    dict(id="busto", k=1, x=0.0, h=1.20, f=0.5635, vx=0.500, vy=0.600, caja=(0.25, 0.79), yc=0.50),
-    dict(id="web", k=2, x=-4.5, h=1.20, f=0.636, vx=0.612, vy=0.506, caja=(0.07, 0.66), yc=0.50),
-    dict(id="experiencias", k=2, x=4.5, h=1.20, f=0.711, vx=0.195, vy=0.640, caja=(0.42, 0.89), yc=0.40),
-    dict(id="campanas", k=3, x=0.0, h=1.20, f=0.700, vx=0.800, vy=0.620, caja=(0.09, 0.62), yc=0.48),
+    dict(id="inicio", k=0, x=-6.0, h=1.96, f=0.5635, vx=0.500, vy=0.470, caja=(0.32, 0.68), yc=0.50, arriba=0.50, margen=1.0),
+    dict(id="web", k=0, x=5.0, h=1.20, f=0.636, vx=0.612, vy=0.506, caja=(0.10, 0.66), yc=0.50, arriba=0.34, margen=1.08),
+    dict(id="experiencias", k=1, x=0.0, h=1.20, f=0.711, vx=0.195, vy=0.640, caja=(0.42, 0.89), yc=0.40, arriba=0.34, margen=1.08),
+    dict(id="campanas", k=2, x=0.0, h=1.20, f=0.700, vx=0.800, vy=0.620, caja=(0.09, 0.62), yc=0.48, arriba=0.34, margen=1.08),
+    dict(id="busto", k=3, x=0.0, h=1.20, f=0.5635, vx=0.500, vy=0.600, caja=(0.25, 0.79), yc=0.50, arriba=0.34, margen=1.08),
 ]
 for st in STOPS:
     for kk, v in list(st.items()):
@@ -586,33 +587,120 @@ quad((-BIG, -BIG, H_ALTO), (-BIG, BIG, H_ALTO), (BIG, BIG, H_ALTO), (BIG, -BIG, 
 # plafón del pasillo (4.8 m) sobre todo el cuadro interior hasta las fachadas
 box(-(S + F[1]), -(S + F[0]), H, S + F[3], S + F[2], H_ALTO, "ceiling")
 
-# ---------------------------------------------------------------- lado 0: muro del logo (referencia 1)
-st = STOPS[0]
-NX, NY, NF, HS = 5.1, 6.0, F[0], 4.0
-L0.frente(-NX, NX, NY, "marble_wall", z1=HS)
-L0.mira_px(-NX, NF, NY, "wood", z1=HS)
-L0.mira_nx(NX, NF, NY, "wood", z1=HS)
-L0.techo(-NX, NF, NX, NY, HS)
-L0.frente(EXT[0][0], -NX, NF, "wood")
-L0.frente(NX, EXT[0][1], NF, "wood")
-import_glb(os.path.join(OBJ, "logo_nx_inicio.glb"), L0.T @ Matrix.Translation((st["x"], 0, st["h"] - 1.78)),
-           {"marmol_blanco": "marble_white", "naranja": "orange"})
 
-# ---------------------------------------------------------------- lado 1: busto (referencia 2)
-st = STOPS[1]
+FACHADAS = []                          # muros de madera de frente al pasillo: llevan bañadores
+LADOS = [Lado(k) for k in range(4)]
+L0, L1, L2, L3 = LADOS
+EXT = [(-(S + F[(k - 1) % 4]), S + F[(k + 1) % 4]) for k in range(4)]   # extremos de cada fachada (esquinas)
+SL, SW, SK, SCP, SB = STOPS
+
+# piso y techo generales
+BIG = S + 40
+quad((-BIG, -BIG, 0), (BIG, -BIG, 0), (BIG, BIG, 0), (-BIG, BIG, 0), "floor", uv=((-BIG, -BIG), (BIG, -BIG), (BIG, BIG), (-BIG, BIG)))
+quad((-BIG, -BIG, H_ALTO), (-BIG, BIG, H_ALTO), (BIG, BIG, H_ALTO), (BIG, -BIG, H_ALTO), "ceiling")
+box(-(S + F[1]), -(S + F[0]), H, S + F[3], S + F[2], H_ALTO, "ceiling")
+
+# ---------------------------------------------------------------- lado 1 (entrada): muro del logo (referencia 1) y computadora (referencia 3)
+xl, xw = SL["x"], SW["x"]
+NX, NY, NF, HS = 5.1, 6.0, F[0], 4.0
+L0.frente(xl - NX, xl + NX, NY, "marble_wall", z1=HS)
+L0.mira_px(xl - NX, NF, NY, "wood", z1=HS)
+L0.mira_nx(xl + NX, NF, NY, "wood", z1=HS)
+L0.techo(xl - NX, NF, xl + NX, NY, HS)
+L0.frente(EXT[0][0], xl - NX, NF, "wood")
+import_glb(os.path.join(OBJ, "logo_nx_inicio.glb"), L0.T @ Matrix.Translation((xl, 0, SL["h"] - 1.78)),
+           {"marmol_blanco": "marble_white", "naranja": "orange"})
+WL, WR, WE = xw - 3.7, xw + 2.4, E("WEB_FONDO", "21.8")
+L0.frente(xl + NX, WL, F[0], "wood")
+L0.mira_px(WL, F[0], WE, "concrete")
+L0.mira_nx(WR, F[0], WE, "wood")
+L0.frente(WL, WR, WE, "marble_wall")
+L0.techo(WL, F[0], WR, WE, H)
+L0.frente(WR, EXT[0][1], F[0], "wood")
+
+
+def coloca_en_camara(lado, st, glb, remat, punto, destino, escala=1.0, giro=0.0, inclina=0.0, ladeo=0.0):
+    """Pieza modelada en el marco de la cámara de su recorte (cámara en el origen mirando a +y, z arriba): se gira alrededor
+    de la cámara de la parada y se escala para que 'punto' (del modelo) caiga en 'destino' (u, d, z de la parada).
+    giro/inclina/ladeo (grados) corrigen la pose alrededor de ese punto."""
+    objs = import_glb(os.path.join(OBJ, glb), Matrix(), remat)
+    bpy.context.view_layer.update()
+    P = Vector(punto(objs))
+    tgt = Vector((destino[0], destino[1], destino[2] - st["h"]))
+    k = tgt.length / P.length
+    yaw = math.atan2(-tgt.x, tgt.y) - math.atan2(-P.x, P.y)
+    pitch = math.atan2(tgt.z, tgt.xy.length) - math.atan2(P.z, P.xy.length)
+    R = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "X")
+    Mw = lado.T @ Matrix.Translation((st["x"], 0, st["h"])) @ R @ Matrix.Scale(k, 4)
+    tw = lado.p(st["x"] + destino[0], destino[1], destino[2])
+    rot = lado.T.to_3x3() @ Matrix.Rotation(math.radians(giro), 3, "Z") @ Matrix.Rotation(math.radians(inclina), 3, "X") @ Matrix.Rotation(math.radians(ladeo), 3, "Y") @ lado.T.to_3x3().transposed()
+    Mw = Matrix.Translation(tw) @ rot.to_4x4() @ Matrix.Scale(escala, 4) @ Matrix.Translation(-tw) @ Mw
+    for o in objs:
+        if o.parent is None:
+            o.matrix_world = Mw @ o.matrix_world
+    print("pieza", glb, "escala", round(k * escala, 3), "giro", round(math.degrees(yaw), 1), "inclinación", round(math.degrees(pitch), 1))
+    return objs
+
+
+P_W = dict(u=E("PW_U", "-1.365"), y0=E("PW_Y", "3.18"), w=E("PW_W", "1.91"), d=E("PW_D", "1.84"), h=E("PW_H", "0.90"))
+pedestal(L0.M(xw + P_W["u"], P_W["y0"] + P_W["d"] / 2, 0, 180), P_W["w"], P_W["d"], P_W["h"])
+coloca_en_camara(L0, SW, "computadora_paginas_web.glb",
+                 {"aluminio": "alu", "bisel": "bezel", "pantalla": "pantalla", "cristal_ui": "glass_ui", "cristal": "glass", "canto": "canto",
+                  "mini1": "mini1", "mini2": "mini2", "mini3": "mini3"},
+                 lambda objs: (lambda b: Vector(((b[0].x + b[1].x) / 2, (b[0].y + b[1].y) / 2, b[0].z)))(bbox([o for o in objs if o.name.startswith("base")])),
+                 (E("WEB_TU", "-1.72"), E("WEB_TD", "3.9"), P_W["h"]), E("COMP_S", "0.93"), E("COMP_GIRO", "0"))
+
+# ---------------------------------------------------------------- lado 2: cubo (referencia 4)
+xk = SK["x"]
+KL, KR, KE, KB, KC = xk - 2.43, xk + 2.33, E("CUBO_FONDO", "24.7"), 10.7, xk + 12.6
+L1.frente(EXT[1][0], KL, F[1], "wood")
+L1.mira_px(KL, F[1], KE, "wood", z1=H_ALTO)
+L1.mira_nx(KR, KB, KE, "concrete", z1=H_ALTO)
+L1.frente(KL, KR, KE, "marble_wall", z1=H_ALTO)
+L1.frente(KR, KC, KB, "concrete", z1=H_ALTO)
+L1.mira_nx(KC, F[1], KB, "concrete", z1=H_ALTO)
+if KC < EXT[1][1]:
+    L1.frente(KC, EXT[1][1], F[1], "wood")
+P_K = dict(u=E("PK_U", "3.22"), y0=E("PK_Y", "5.02"), w=E("PK_W", "2.77"), d=E("PK_D", "2.08"), h=E("PK_H", "1.0"))
+pedestal(L1.M(xk + P_K["u"], P_K["y0"] + P_K["d"] / 2, 0, 180 + E("PK_YAW", "0")), P_K["w"], P_K["d"], P_K["h"])
+coloca_en_camara(L1, SK, "cubo_experiencias.glb", {"marco": "stone", "acero": "steel", "hueco": "hole"},
+                 lambda objs: min((o.matrix_world @ v.co for o in objs for v in o.data.vertices), key=lambda p: p.z),
+                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.82"), E("CUBO_GIRO", "-20"), E("CUBO_INCL", "0"), E("CUBO_LADEO", "8"))
+
+# ---------------------------------------------------------------- lado 3: gráfica que sube (en lugar de la referencia 5)
+xc = SCP["x"]
+FIN, CR3, BACK3, FIN0, CL3 = xc - 1.37, xc + 1.14, 12.0, 6.0, EXT[2][0]
+L2.frente(CR3, EXT[2][1], F[2], "wood")
+L2.mira_nx(CR3, F[2], BACK3, "wood", z1=H_ALTO)
+L2.frente(FIN, CR3, BACK3, "marble_wall", z1=H_ALTO)
+L2.caja(FIN - 0.3, FIN0, 0, FIN, BACK3, H_ALTO, "concrete")
+L2.frente(CL3, FIN - 0.3, BACK3, "concrete", z1=H_ALTO)
+L2.mira_px(CL3, F[2], BACK3, "concrete", z1=H_ALTO)
+SB3 = E("BARRAS", "1.45")
+Mp = (L2.M(xc + E("PC_U", "-3.6"), E("PC_Y", "5.09") + 0.8 * SB3, 0, E("PC_YAW", "0")) @ Matrix.Scale(SB3, 4)
+      @ Matrix.Translation((-0.95, -0.8, 0.722)))
+_gr = import_glb(os.path.join(OBJ, "grafica_que_sube_campanas.glb"), Mp, {"barras": "stone", "pedestal": "marble", "naranja": "orange"})
+bpy.context.view_layer.update()
+for o in _gr:
+    if o.name.startswith("barra"):
+        # las barras van más al frente y un poco a la izquierda del pedestal, como la escultura de la referencia
+        o.matrix_world = Mp @ Matrix.Translation((E("BARRAS_DX", "-0.25"), E("BARRAS_DY", "-0.45"), 0)) @ Mp.inverted() @ o.matrix_world
+
+# ---------------------------------------------------------------- lado 4: busto (referencia 2)
+xb = SB["x"]
 BW, BLK, BY, BE, BH = 9.7, 4.76, 7.77, 14.0, 5.1
-L1.frente(EXT[1][0], -BW, F[1], "wood")
-L1.frente(BW, EXT[1][1], F[1], "wood")
-L1.mira_px(-BW, F[1], BE, "wood", z1=BH)
-L1.mira_nx(BW, F[1], BE, "wood", z1=BH)
-L1.frente(-BLK, BLK, BY, "concrete", z1=BH)
-L1.mira_nx(-BLK, BY, BE, "concrete", z1=BH)
-L1.mira_px(BLK, BY, BE, "concrete", z1=BH)
-L1.frente(-BW, -BLK, BE, "marble_wall", z1=BH)
-L1.frente(BLK, BW, BE, "marble_wall", z1=BH)
-L1.techo(-BW, F[1], BW, BE, BH)
+L3.frente(EXT[3][0], -BW, F[3], "wood")
+L3.frente(BW, EXT[3][1], F[3], "wood")
+L3.mira_px(-BW, F[3], BE, "wood", z1=BH)
+L3.mira_nx(BW, F[3], BE, "wood", z1=BH)
+L3.frente(-BLK, BLK, BY, "concrete", z1=BH)
+L3.mira_nx(-BLK, BY, BE, "concrete", z1=BH)
+L3.mira_px(BLK, BY, BE, "concrete", z1=BH)
+L3.frente(-BW, -BLK, BE, "marble_wall", z1=BH)
+L3.frente(BLK, BW, BE, "marble_wall", z1=BH)
+L3.techo(-BW, F[3], BW, BE, BH)
 P_B = dict(x=E("PB_X", "0.0"), y0=E("PB_Y", "4.17"), w=E("PB_W", "3.33"), d=E("PB_D", "1.13"), h=E("PB_H", "1.04"))
-pedestal(L1.M(P_B["x"], P_B["y0"] + P_B["d"] / 2, 0, 180), P_B["w"], P_B["d"], P_B["h"])
+pedestal(L3.M(P_B["x"], P_B["y0"] + P_B["d"] / 2, 0, 180), P_B["w"], P_B["d"], P_B["h"])
 body = import_glb(os.path.join(OBJ, "busto21_cuerpo.glb"), Matrix(), {})
 cube_me = bpy.data.meshes.new("cubo_busto")
 bm = bmesh.new()
@@ -631,8 +719,8 @@ for i, q in enumerate(json.load(open(os.path.join(OBJ, "busto21_cubos.json")))):
 bpy.context.view_layer.update()
 mn, mx = bbox(body)
 c0 = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
-Mb = (L1.M(P_B["x"] + E("BUSTO_DX", "0.15"), P_B["y0"] + P_B["d"] / 2 + E("BUSTO_DY", "0.0"), P_B["h"], E("BUSTO_YAW", "25"))
-      @ Matrix.Scale(E("BUSTO", "2.25"), 4) @ Matrix.Translation(-c0))
+Mb = (L3.M(P_B["x"] + E("BUSTO_DX", "0.15"), P_B["y0"] + P_B["d"] / 2 + E("BUSTO_DY", "0.0"), P_B["h"], E("BUSTO_YAW", "40"))
+      @ Matrix.Scale(E("BUSTO", "2.32"), 4) @ Matrix.Translation(-c0))
 for o in body + cubes:
     o.matrix_world = Mb @ o.matrix_world
 for o in body:
@@ -642,76 +730,6 @@ for o in body:
         p.use_smooth = True
 cube_me.materials.append(M["metal_bust"])
 STATION_OBJS.extend(cubes)
-
-# ---------------------------------------------------------------- lado 2: computadora (referencia 3) y cubo (referencia 4)
-sw, sk = STOPS[2], STOPS[3]
-WL, WR, WE = sw["x"] - 3.7, sw["x"] + 2.4, 21.8           # pasillo de la computadora
-KL, KR, KE, KB, KC = sk["x"] - 2.43, sk["x"] + 2.33, 24.7, 10.7, sk["x"] + 12.6   # pasillo del cubo, muro del fondo, cierre
-L2.frente(EXT[2][0], WL, F[2], "wood")
-L2.mira_px(WL, F[2], WE, "concrete")
-L2.mira_nx(WR, F[2], WE, "wood")
-L2.frente(WL, WR, WE, "marble_wall")
-L2.techo(WL, F[2], WR, WE, H)
-L2.frente(WR, KL, F[2], "wood")
-L2.mira_px(KL, F[2], KE, "wood", z1=H_ALTO)
-L2.mira_nx(KR, KB, KE, "concrete", z1=H_ALTO)
-L2.frente(KL, KR, KE, "marble_wall", z1=H_ALTO)
-L2.frente(KR, KC, KB, "concrete", z1=H_ALTO)
-L2.mira_nx(KC, F[2], KB, "concrete", z1=H_ALTO)
-if KC < EXT[2][1]:
-    L2.frente(KC, EXT[2][1], F[2], "wood")
-
-
-def coloca_en_camara(lado, st, glb, remat, punto, destino, escala=1.0):
-    """Pieza modelada en el marco de la cámara de su recorte (cámara en el origen mirando a +y, z arriba): se gira alrededor
-    de la cámara de la parada y se escala para que 'punto' (del modelo) caiga en 'destino' (u, d, z de la parada)."""
-    objs = import_glb(os.path.join(OBJ, glb), Matrix(), remat)
-    bpy.context.view_layer.update()
-    P = Vector(punto(objs))
-    tgt = Vector((destino[0], destino[1], destino[2] - st["h"]))
-    k = tgt.length / P.length
-    yaw = math.atan2(-tgt.x, tgt.y) - math.atan2(-P.x, P.y)
-    pitch = math.atan2(tgt.z, tgt.xy.length) - math.atan2(P.z, P.xy.length)
-    R = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(pitch, 4, "X")
-    Mw = lado.T @ Matrix.Translation((st["x"], 0, st["h"])) @ R @ Matrix.Scale(k, 4)
-    if escala != 1.0:
-        tw = lado.p(st["x"] + destino[0], destino[1], destino[2])
-        Mw = Matrix.Translation(tw) @ Matrix.Scale(escala, 4) @ Matrix.Translation(-tw) @ Mw
-    for o in objs:
-        if o.parent is None:
-            o.matrix_world = Mw @ o.matrix_world
-    print("pieza", glb, "escala", round(k, 3), "giro", round(math.degrees(yaw), 1), "inclinación", round(math.degrees(pitch), 1))
-    return objs
-
-
-# computadora: el centro inferior de su base cae sobre el pedestal
-P_W = dict(u=E("PW_U", "-1.365"), y0=E("PW_Y", "3.18"), w=E("PW_W", "1.91"), d=E("PW_D", "1.84"), h=E("PW_H", "0.90"))
-pedestal(L2.M(sw["x"] + P_W["u"], P_W["y0"] + P_W["d"] / 2, 0, 180), P_W["w"], P_W["d"], P_W["h"])
-coloca_en_camara(L2, sw, "computadora_paginas_web.glb",
-                 {"aluminio": "alu", "bisel": "bezel", "pantalla": "pantalla", "cristal_ui": "glass_ui", "cristal": "glass", "canto": "canto",
-                  "mini1": "mini1", "mini2": "mini2", "mini3": "mini3"},
-                 lambda objs: (lambda b: Vector(((b[0].x + b[1].x) / 2, (b[0].y + b[1].y) / 2, b[0].z)))(bbox([o for o in objs if o.name.startswith("base")])),
-                 (E("WEB_TU", "-1.72"), E("WEB_TD", "3.9"), P_W["h"]), E("COMP_S", "0.93"))
-# cubo: su vértice más bajo sobre el centro del pedestal
-P_K = dict(u=E("PK_U", "3.22"), y0=E("PK_Y", "5.02"), w=E("PK_W", "2.77"), d=E("PK_D", "2.08"), h=E("PK_H", "1.0"))
-pedestal(L2.M(sk["x"] + P_K["u"], P_K["y0"] + P_K["d"] / 2, 0, 180 + E("PK_YAW", "-8")), P_K["w"], P_K["d"], P_K["h"])
-coloca_en_camara(L2, sk, "cubo_experiencias.glb", {"marco": "stone", "acero": "steel", "hueco": "hole"},
-                 lambda objs: min((o.matrix_world @ v.co for o in objs for v in o.data.vertices), key=lambda p: p.z),
-                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.82"))
-
-# ---------------------------------------------------------------- lado 3: gráfica que sube (referencia 5)
-sc = STOPS[3 + 1]
-FIN, CR3, BACK3, FIN0, CL3 = sc["x"] - 1.37, sc["x"] + 1.14, 12.0, 6.0, EXT[3][0]
-L3.frente(CR3, EXT[3][1], F[3], "wood")
-L3.mira_nx(CR3, F[3], BACK3, "wood", z1=H_ALTO)
-L3.frente(FIN, CR3, BACK3, "marble_wall", z1=H_ALTO)
-L3.caja(FIN - 0.3, FIN0, 0, FIN, BACK3, H_ALTO, "concrete")
-L3.frente(CL3, FIN - 0.3, BACK3, "concrete", z1=H_ALTO)
-L3.mira_px(CL3, F[3], BACK3, "concrete", z1=H_ALTO)
-SB3 = E("BARRAS", "1.45")
-Mp = (L3.M(sc["x"] + E("PC_U", "-3.46"), E("PC_Y", "5.09") + 0.8 * SB3, 0, E("PC_YAW", "15")) @ Matrix.Scale(SB3, 4)
-      @ Matrix.Translation((-0.95, -0.8, 0.722)))
-import_glb(os.path.join(OBJ, "grafica_que_sube_campanas.glb"), Mp, {"barras": "stone", "pedestal": "marble", "naranja": "orange"})
 
 # ---------------------------------------------------------------- luces
 SPOTS = []
@@ -762,49 +780,51 @@ for L, x0, x1, y in FACHADAS:
         foco(L, x, y - 0.45, H, aim=(x, y + 0.6, 0.4), energy=E("BANO_MADERA", "230"), cone=80, blend=0.95)
 
 # logo: tres focos en el plafón del nicho rozando el mármol, y dos más para los charcos del piso junto al muro
-for x in (-2.2, 0.0, 2.2):
+for x in (xl - 2.2, xl, xl + 2.2):
     foco(L0, x, NY - 0.65, HS, aim=(x, NY - 0.05, 1.6), energy=E("LOGO_E", "260"), cone=62, blend=0.85)
     foco(L0, x, NY - 1.0, HS, aim=(x, NY - 0.9, 0.0), energy=420.0, cone=50, blend=0.7, visible=False)
-for x in (-4.4, 4.4):
-    foco(L0, x, NF - 0.6, H, aim=(x, NY - 0.6, 0.0), energy=380.0, cone=46, blend=0.7, visible=False)
-pa, pb = L0.p(0, NF - 1.5, 3.2), L0.p(0, NY, 1.8)
+for x in (xl - 4.4, xl + 4.4):
+    foco(L0, x, NF + 0.6, HS, aim=(x, NY - 0.6, 0.0), energy=380.0, cone=46, blend=0.7, visible=False)
+pa, pb = L0.p(xl, NF - 1.5, 3.2), L0.p(xl, NY, 1.8)
 area(pa, pb, (9.0, 1.0), E("LOGO_FILL", "120"))
 
 # busto: tres focos rozando el muro de concreto, luz principal sobre la pieza, pasillos laterales
 for x in (-2.65, 0.0, 2.65):
-    foco(L1, x, BY - 0.6, BH, aim=(x, BY - 0.02, 1.8), energy=E("BUSTO_MURO", "150"), cone=70, blend=1.0)
+    foco(L3, x, BY - 0.6, BH, aim=(x, BY - 0.02, 1.8), energy=E("BUSTO_MURO", "150"), cone=70, blend=1.0)
 for sgn in (-1, 1):
     for y in (9.0, 11.2, 13.2):
-        foco(L1, sgn * 7.2, y, BH, energy=160.0, cone=56, blend=0.5)
-    bano(L1, sgn * BLK if sgn > 0 else -BW, BW if sgn > 0 else -BLK, BE, BH, energy=60.0)
-spot(L1.p(-2.6, 2.2, H - 0.05), L1.p(0.0, 4.8, 2.4), E("BUSTO_KEY", "1100"), 32, 0.9, 0.6)
-spot(L1.p(2.8, 2.6, H - 0.05), L1.p(0.3, 4.8, 2.2), 420.0, 36, 0.9, 0.3)
-spot(L1.p(0.0, 6.6, BH - 0.05), L1.p(0.0, 4.8, 2.6), 380.0, 40, 0.9, 0.3)
+        foco(L3, sgn * 7.2, y, BH, energy=160.0, cone=56, blend=0.5)
+    bano(L3, sgn * BLK if sgn > 0 else -BW, BW if sgn > 0 else -BLK, BE, BH, energy=60.0)
+spot(L3.p(-2.6, 2.2, H - 0.05), L3.p(0.0, 4.8, 2.4), E("BUSTO_KEY", "1100"), 32, 0.9, 0.6)
+spot(L3.p(2.8, 2.6, H - 0.05), L3.p(0.3, 4.8, 2.2), 420.0, 36, 0.9, 0.3)
+spot(L3.p(0.0, 6.6, BH - 0.05), L3.p(0.0, 4.8, 2.6), 380.0, 40, 0.9, 0.3)
 
 # computadora: pasillo con focos al centro, bañadores en los muros, luz sobre la pieza
 for y in (5.0, 8.8, 12.6, 16.4, 20.0):
-    foco(L2, sw["x"] - 0.65, y, H, energy=230.0, cone=55, blend=0.5)
-foco(L2, sw["x"] - 0.65, WE - 0.7, H, aim=(sw["x"] - 0.65, WE, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
-spot(L2.p(sw["x"] - 3.0, 2.0, H - 0.05), L2.p(sw["x"] + P_W["u"], 4.0, 1.6), 700.0, 34, 0.9, 0.2)
-spot(L2.p(sw["x"] + 1.2, 2.4, H - 0.05), L2.p(sw["x"] + P_W["u"], 4.0, 1.4), 260.0, 40, 0.9, 0.3)
+    if y < WE - 0.5:
+        foco(L0, xw - 0.65, y, H, energy=230.0, cone=55, blend=0.5)
+foco(L0, xw - 0.65, WE - 0.7, H, aim=(xw - 0.65, WE, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
+spot(L0.p(xw - 3.0, 2.0, H - 0.05), L0.p(xw + P_W["u"], 4.0, 1.6), 700.0, 34, 0.9, 0.2)
+spot(L0.p(xw + 1.2, 2.4, H - 0.05), L0.p(xw + P_W["u"], 4.0, 1.4), 260.0, 40, 0.9, 0.3)
 # cubo: sala alta, focos rozando el muro del fondo, pasillo a la izquierda, luz sobre el cubo
 for x in (KR + 2.2, KR + 5.6, KR + 9.0):
-    foco(L2, x, KB - 0.6, H_ALTO, aim=(x, KB - 0.02, 2.2), energy=E("SALA_MURO", "140"), cone=72, blend=1.0)
+    foco(L1, x, KB - 0.6, H_ALTO, aim=(x, KB - 0.02, 2.2), energy=E("SALA_MURO", "140"), cone=72, blend=1.0)
 for y in (12.0, 16.0, 20.0, 23.6):
-    foco(L2, (KL + KR) / 2, y, H_ALTO, energy=420.0, cone=46, blend=0.5)
-foco(L2, (KL + KR) / 2, KE - 0.7, H_ALTO, aim=((KL + KR) / 2, KE, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
-cub = L2.p(sk["x"] + P_K["u"], P_K["y0"] + P_K["d"] / 2, 2.2)
-spot(L2.p(sk["x"] + 0.5, 2.6, H - 0.05), cub, 1500.0, 30, 0.9, 0.2)
-spot(L2.p(sk["x"] + 6.0, 3.6, H - 0.05), cub, 500.0, 36, 0.9, 0.3)
+    if y < KE - 0.5:
+        foco(L1, (KL + KR) / 2, y, H_ALTO, energy=420.0, cone=46, blend=0.5)
+foco(L1, (KL + KR) / 2, KE - 0.7, H_ALTO, aim=((KL + KR) / 2, KE, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
+cub = L1.p(xk + P_K["u"], P_K["y0"] + P_K["d"] / 2, 2.2)
+spot(L1.p(xk + 0.5, 2.6, H - 0.05), cub, 1500.0, 30, 0.9, 0.2)
+spot(L1.p(xk + 6.0, 3.6, H - 0.05), cub, 500.0, 36, 0.9, 0.3)
 # gráfica: sala alta, focos rozando el muro, pasillo a la derecha
 for x in (FIN - 2.4, FIN - 5.6, FIN - 8.8, FIN - 12.0):
-    foco(L3, x, BACK3 - 0.6, H_ALTO, aim=(x, BACK3 - 0.02, 2.2), energy=E("SALA_MURO", "140"), cone=72, blend=1.0)
+    foco(L2, x, BACK3 - 0.6, H_ALTO, aim=(x, BACK3 - 0.02, 2.2), energy=E("SALA_MURO", "140"), cone=72, blend=1.0)
 for y in (7.0, 9.6):
-    foco(L3, (FIN + CR3) / 2, y, H_ALTO, energy=420.0, cone=46, blend=0.5)
-foco(L3, (FIN + CR3) / 2, BACK3 - 0.7, H_ALTO, aim=((FIN + CR3) / 2, BACK3, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
-gr = L3.p(sc["x"] - 3.46, 6.2, 2.0)
-spot(L3.p(sc["x"] - 0.8, 2.4, H - 0.05), gr, 1500.0, 30, 0.9, 0.2)
-spot(L3.p(sc["x"] - 6.5, 3.2, H - 0.05), gr, 420.0, 36, 0.9, 0.3)
+    foco(L2, (FIN + CR3) / 2, y, H_ALTO, energy=420.0, cone=46, blend=0.5)
+foco(L2, (FIN + CR3) / 2, BACK3 - 0.7, H_ALTO, aim=((FIN + CR3) / 2, BACK3, 1.8), energy=520.0, cone=80, blend=1.0, visible=False)
+gr = L2.p(xc - 3.46, 6.2, 2.0)
+spot(L2.p(xc - 0.8, 2.4, H - 0.05), gr, 1500.0, 30, 0.9, 0.2)
+spot(L2.p(xc - 6.5, 3.2, H - 0.05), gr, 420.0, 36, 0.9, 0.3)
 
 
 def relleno(lado, pos, aim, size, energy):
@@ -812,10 +832,10 @@ def relleno(lado, pos, aim, size, energy):
     area(lado.p(*pos), lado.p(*aim), size, energy)
 
 
-relleno(L1, (0.0, 0.3, 3.8), (0.0, 4.7, 1.5), (5.0, 2.0), E("FILL_BUSTO", "240"))
-relleno(L2, (sw["x"] - 1.2, 0.3, 3.8), (sw["x"] + P_W["u"], 4.1, 1.3), (4.0, 2.0), E("FILL_WEB", "200"))
-relleno(L2, (sk["x"] + 2.4, 0.6, 4.4), (sk["x"] + P_K["u"], 6.0, 2.0), (4.0, 2.0), E("FILL_CUBO", "300"))
-relleno(L3, (sc["x"] - 2.6, 0.6, 4.4), (sc["x"] - 3.46, 6.2, 1.8), (4.0, 2.0), E("FILL_CAMP", "300"))
+relleno(L3, (0.0, 0.3, 3.8), (0.0, 4.7, 1.5), (5.0, 2.0), E("FILL_BUSTO", "240"))
+relleno(L0, (xw - 1.2, 0.3, 3.8), (xw + P_W["u"], 4.1, 1.3), (4.0, 2.0), E("FILL_WEB", "200"))
+relleno(L1, (xk + 2.4, 0.6, 4.4), (xk + P_K["u"], 6.0, 2.0), (4.0, 2.0), E("FILL_CUBO", "300"))
+relleno(L2, (xc - 2.6, 0.6, 4.4), (xc - 3.46, 6.2, 1.8), (4.0, 2.0), E("FILL_CAMP", "300"))
 # ---------------------------------------------------------------- merge by material; planar UVs in metres where none were set
 merged = {}
 for ob, key in PARTS:
@@ -942,7 +962,7 @@ FOCO = {"inicio": 6.0, "busto": 4.9, "web": 4.0, "experiencias": 6.9, "campanas"
 def ventana(st):
     if A >= 1:
         return camino4.ventana_ref(st["f"], st["vx"], st["vy"], A)
-    return camino4.ventana_cel(st["f"], st["vx"], st["vy"], st["caja"], st["yc"], aspect=A)
+    return camino4.ventana_cel(st["f"], st["vx"], st["vy"], st["caja"], st["yc"], arriba=st["arriba"], margen=st["margen"], aspect=A)
 
 
 def c_stop(i):
