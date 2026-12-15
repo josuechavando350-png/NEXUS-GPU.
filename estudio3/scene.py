@@ -267,8 +267,8 @@ def m_metal_bust():
     ramp.color_ramp.elements[1].color = (0.15, 0.135, 0.12, 1)
     nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    nt.links.new(remap(nt, nz.outputs["Fac"], 0.30, 0.55), b.inputs["Roughness"])
-    b.inputs["Metallic"].default_value = 0.65
+    nt.links.new(remap(nt, nz.outputs["Fac"], 0.48, 0.72), b.inputs["Roughness"])
+    b.inputs["Metallic"].default_value = 0.45
     nz2 = N(nt, "ShaderNodeTexNoise")
     nz2.inputs["Scale"].default_value = 80
     nz2.inputs["Detail"].default_value = 4
@@ -290,7 +290,7 @@ def m_marble_white():
     nt.links.new(co, mv.inputs["A"])
     nt.links.new(nz.outputs["Color"], mv.inputs["B"])
     rs = []
-    for scale, width, strength in ((8.0, 0.018, 0.75), (18.0, 0.010, 0.5)):
+    for scale, width, strength in ((8.0, 0.014, 0.45), (18.0, 0.008, 0.28)):
         vo = N(nt, "ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
         vo.inputs["Scale"].default_value = scale
         nt.links.new(mv.outputs["Result"], vo.inputs["Vector"])
@@ -823,6 +823,10 @@ world.node_tree.nodes["Background"].inputs[0].default_value = (0.006, 0.006, 0.0
 SC.world = world
 
 SC.render.engine = "CYCLES"
+if os.environ.get("MOTOR") == "WORKBENCH":
+    SC.render.engine = "BLENDER_WORKBENCH"
+    SC.display.shading.light = "STUDIO"
+    SC.display.shading.color_type = "MATERIAL"
 if os.environ.get("GPU") == "1":
     prefs = bpy.context.preferences.addons["cycles"].preferences
     for kind in ("OPTIX", "CUDA"):
@@ -855,7 +859,7 @@ SC.cycles.denoiser = "OPENIMAGEDENOISE"
 SC.cycles.denoising_use_gpu = os.environ.get("GPU") == "1"
 SC.view_settings.view_transform = "AgX"
 SC.view_settings.look = "AgX - Base Contrast"
-SC.view_settings.exposure = E("EXPOSURE", "0.0")
+SC.view_settings.exposure = E("EXPOSURE", "1.2")
 SC.cycles.samples = int(E("SPP", "64"))
 FMT = os.environ.get("FORMATO", "h")
 RX = int(E("RX", "1920" if FMT == "h" else "1080"))
@@ -928,6 +932,10 @@ elif MODE == "cuadros":
     for j in range(a, min(b, n), step):
         set_cam(frames[j])
         render_to(os.path.join(OUT, f"{FMT}_{j:04d}.jpg"))
+elif MODE == "plan":
+    segs = camino.segmentos(KEYS, A)
+    json.dump([dict(desde=s_["desde"], hasta=s_["hasta"], n=len(s_["frames"])) for s_ in segs], open(os.path.join(OUT, f"tramos_{FMT}.json"), "w"), indent=1)
+    print("plan", [len(s_["frames"]) for s_ in segs])
 elif MODE == "tramo":
     # fotogramas [ini, fin) del tramo k; si ini/fin no se dan, el tramo completo. Guarda también el índice del recorrido.
     segs = camino.segmentos(KEYS, A)

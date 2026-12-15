@@ -22,7 +22,9 @@ def key(eye, target, hfov=None, ref=None, name=None, focus=None, stop=False):
 
 def hero_key(cam, name, dist, stop=True):
     fwd = cam["rot"] @ Vector((0, 0, -1))   # se conserva la inclinación; el giro sobre el eje de la vista se descarta
-    return key(cam["loc"], cam["loc"] + fwd.normalized() * dist, ref=(cam["f"], cam["W"], cam["H"], cam["cx"], cam["cy"]), name=name, focus=dist, stop=stop)
+    k = key(cam["loc"], cam["loc"] + fwd.normalized() * dist, ref=(cam["f"], cam["W"], cam["H"], cam["cx"], cam["cy"]), name=name, focus=dist, stop=stop)
+    k["hero"] = True
+    return k
 
 
 def claves(CAMS):
@@ -32,6 +34,7 @@ def claves(CAMS):
     K.append(key((0.0, -2.6, 3.75), (0.0, -15.6, 0.9), 74, name="entrada", focus=10.0, stop=True))
     K.append(key((0.0, -6.4, 2.9), (0.0, -15.6, 1.2), 64, focus=8.0))
     K.append(hero_key(CAMS["inicio"], "inicio", 6.0))
+    K[-1]["vth"] = 0.36
     K.append(key((0.0, -10.8, 1.76), (0.0, -15.6, 1.84), 62, name="inicio_cerca"))
     K.append(key((-0.6, -10.4, 1.72), (2.6, -14.0, 1.70), 70))
     K.append(key((-0.9, -10.0, 1.68), (4.2, -6.5, 1.66), 70))
@@ -40,23 +43,26 @@ def claves(CAMS):
     K.append(key((1.6, -5.6, 1.75), (6.0, 1.5, 1.45), 58))
     K.append(key((5.8, -1.2, 1.6), (5.6, 12.0, 1.10), 66, name="web_pasillo"))
     K.append(hero_key(CAMS["web"], "web", 1.9))
-    K.append(key((6.0, 9.5, 1.6), (6.2, 16.0, 1.5), 64))
-    K.append(key((6.4, 14.4, 1.62), (11.0, 17.4, 1.55), 70))
-    K.append(key((9.8, 16.6, 1.62), (10.6, 24.0, 1.55), 66))
-    K.append(key((10.4, 23.0, 1.62), (10.0, 31.0, 1.55), 66))
+    K.append(key((6.7, 3.0, 1.5), (7.0, 12.0, 1.4), 64))
+    K.append(key((7.2, 9.5, 1.6), (7.6, 18.0, 1.5), 64))
+    K.append(key((7.6, 14.6, 1.62), (11.2, 21.0, 1.55), 68))
+    K.append(key((10.0, 18.4, 1.62), (10.6, 27.0, 1.55), 66))
+    K.append(key((10.4, 24.0, 1.62), (10.0, 31.0, 1.55), 66))
     K.append(key((10.6, 29.4, 1.62), (5.6, 30.8, 1.50), 70))
     K.append(key((7.25, 33.0, 1.64), (7.0, 26.0, 1.32), 60, name="experiencias_sala"))
     K.append(hero_key(CAMS["experiencias"], "experiencias", 4.5))
     K.append(key((3.0, 31.6, 1.62), (-2.0, 29.6, 1.45), 64))
     K.append(key((-4.0, 33.0, 1.6), (-6.2, 26.0, 1.30), 62, name="campanas_sala"))
     K.append(hero_key(CAMS["campanas"], "campanas", 4.6))
-    K.append(key((-9.4, 30.6, 1.62), (-10.4, 22.0, 1.55), 66))
-    K.append(key((-10.4, 22.0, 1.62), (-10.2, 14.5, 1.55), 66))
-    K.append(key((-9.6, 15.8, 1.62), (-5.6, 11.6, 1.55), 70))
-    K.append(key((-6.0, 10.6, 1.62), (-6.0, 2.0, 1.55), 66))
-    K.append(key((-6.0, 1.4, 1.64), (-3.6, -6.8, 1.62), 68))
+    K.append(key((-9.6, 30.4, 1.62), (-10.4, 22.0, 1.55), 66))
+    K.append(key((-10.4, 24.0, 1.62), (-10.2, 15.0, 1.55), 66))
+    K.append(key((-10.0, 18.4, 1.62), (-7.0, 11.0, 1.55), 68))
+    K.append(key((-7.4, 14.2, 1.62), (-6.6, 5.0, 1.55), 66))
+    K.append(key((-6.8, 7.0, 1.62), (-6.0, -2.0, 1.55), 66))
+    K.append(key((-6.0, 1.0, 1.64), (-3.4, -7.0, 1.62), 68))
     K.append(key((-2.6, -6.4, 1.70), (0.0, -15.6, 1.82), 64))
-    K.append(key((0.0, -8.8, 1.76), (0.0, -15.6, 1.86), 60, name="final", stop=True))
+    K.append(key((0.0, -9.2, 1.78), (0.0, -15.6, 1.82), 72, name="final", stop=True))
+    K[-1]["vth"] = 0.38
     return K
 
 
@@ -67,7 +73,11 @@ def tangents(K, out_aspect):
         f, W, H, cx, cy = k["ref"]
         th, tv = (W / 2) / f, (H / 2) / f
         tv_out = max(tv, th / out_aspect)       # contiene completo el cuadro de referencia
-        dy = (cy - H / 2) / f                    # centro óptico debajo del centro de la imagen -> desplazar hacia arriba
+        if out_aspect < 1 and k.get("vth"):
+            tv_out = k["vth"] / out_aspect         # encuadre propio para celular (media tangente horizontal)
+        elif out_aspect < 1 and not (k.get("hero") or k["name"]):
+            tv_out = math.sqrt(tv_out * tv)      # en vertical, a medio camino entre contener y llenar: sin gran angular exagerado
+        dy = (cy - H / 2) / f if out_aspect >= 1 else 0.0   # centro óptico bajo -> desplazar hacia arriba (en vertical, centrado)
         res.append((tv_out, dy))
     return res
 
