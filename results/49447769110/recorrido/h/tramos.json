@@ -1,0 +1,32 @@
+[
+ {
+  "desde": "entrada",
+  "hasta": "inicio",
+  "n": 80
+ },
+ {
+  "desde": "inicio",
+  "hasta": "busto",
+  "n": 172
+ },
+ {
+  "desde": "busto",
+  "hasta": "web",
+  "n": 164
+ },
+ {
+  "desde": "web",
+  "hasta": "experiencias",
+  "n": 241
+ },
+ {
+  "desde": "experiencias",
+  "hasta": "campanas",
+  "n": 238
+ },
+ {
+  "desde": "campanas",
+  "hasta": "final",
+  "n": 241
+ }
+]
