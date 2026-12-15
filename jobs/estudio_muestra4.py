@@ -23,20 +23,27 @@ def tramo(fmt, k, a, b):
     return {f: open(os.path.join("/tmp/f", f), "rb").read() for f in os.listdir("/tmp/f") if f.endswith(".jpg")}
 
 
-@app.local_entrypoint()
-def main():
-    import json
+@app.function(image=base, cpu=4, timeout=900)
+def encode(frames):
     os.makedirs("/tmp/m", exist_ok=True)
-    jobs = [("h", k, a, a + 50) for k in (0, 1) for a in range(0, 202, 50)]
-    for files in tramo.starmap(jobs):
-        for n, d in files.items():
-            open(os.path.join("/tmp/m", n), "wb").write(d)
-    os.makedirs("out/muestra", exist_ok=True)
+    for n, d in frames.items():
+        open(os.path.join("/tmp/m", n), "wb").write(d)
     lst = "/tmp/m/lista.txt"
     with open(lst, "w") as f:
         for k in (0, 1):
-            for n in sorted(x for x in os.listdir("/tmp/m") if x.startswith(f"h_t{k}_")):
+            for n in sorted(x for x in frames if x.startswith(f"h_t{k}_")):
                 f.write(f"file '/tmp/m/{n}'\nduration 0.0333333\n")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
-                    "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "out/muestra/muestra_movimiento.mp4"], check=True)
-    print("listo", os.path.getsize("out/muestra/muestra_movimiento.mp4") // 1024, "KB")
+                    "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "/tmp/m.mp4"], check=True)
+    return open("/tmp/m.mp4", "rb").read()
+
+
+@app.local_entrypoint()
+def main():
+    jobs = [("h", k, a, a + 50) for k in (0, 1) for a in range(0, 202, 50)]
+    frames = {}
+    for files in tramo.starmap(jobs):
+        frames.update(files)
+    os.makedirs("out/muestra", exist_ok=True)
+    open("out/muestra/muestra_movimiento.mp4", "wb").write(encode.remote(frames))
+    print("listo", len(frames), "cuadros")
