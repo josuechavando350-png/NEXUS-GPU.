@@ -22,7 +22,7 @@ image = (
     .env({"PYTHONPATH": "/opt/h21/hy3dshape"})
 )
 
-PIEZAS = {"busto": 512}
+PIEZAS = {"cubo": 512, "computadora": 512}
 
 
 @app.function(gpu="L40S", image=image, volumes={"/cache": cache}, timeout=3600)
