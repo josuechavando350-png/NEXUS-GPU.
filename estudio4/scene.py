@@ -176,7 +176,7 @@ def m_wood():
     c = tex(nt, v, tx("wood028_color.jpg")).outputs["Color"]
     hsv = N(nt, "ShaderNodeHueSaturation")
     hsv.inputs["Saturation"].default_value = E("MAD_SAT", "0.55")
-    hsv.inputs["Value"].default_value = E("MAD_VAL", "0.62")
+    hsv.inputs["Value"].default_value = E("MAD_VAL", "0.80")
     nt.links.new(c, hsv.inputs["Color"])
     vr = coords(nt, (2.4, 4.0))
     rev = tex(nt, vr, tx("wood_reveal.jpg"), False).outputs["Color"]
@@ -547,6 +547,8 @@ class Lado:
     # muros vistos desde la cámara (cara hacia -y), o laterales con cara hacia +x / -x
     def frente(self, x0, x1, y, key, z1=None):
         self._w((x1, y), (x0, y), key, z1=z1)
+        if key == "wood" and x1 - x0 > 1.5:
+            FACHADAS.append((self, x0, x1, y))
 
     def mira_px(self, x, y0, y1, key, z1=None):
         self._w((x, y1), (x, y0), key, z1=z1)
@@ -572,6 +574,7 @@ def foot(a, b):
     quad((b.x + n.x, b.y + n.y, 0.0), (a.x + n.x, a.y + n.y, 0.0), (a.x + n.x, a.y + n.y, 0.025), (b.x + n.x, b.y + n.y, 0.025), "gap")
 
 
+FACHADAS = []                          # muros de madera de frente al pasillo: llevan bañadores
 LADOS = [Lado(k) for k in range(4)]
 L0, L1, L2, L3 = LADOS
 EXT = [(-(S + F[(k - 1) % 4]), S + F[(k + 1) % 4]) for k in range(4)]   # extremos de cada fachada (esquinas)
@@ -751,6 +754,12 @@ def bano(lado, x0, x1, y, z, normal_y=-1, paso=2.4, energy=90.0, cone=100):
 for k, L in enumerate(LADOS):
     a, b = EXT[k]
     fila(L, a + 2.0, b - 2.0, 2.0, H, 4.0, energy=170.0, cone=55, blend=0.5)
+# muros de madera entre pieza y pieza: focos junto al muro que lo bañan de arriba abajo (ritmo de luz al caminar)
+for L, x0, x1, y in FACHADAS:
+    n = max(1, round((x1 - x0) / 2.2))
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        foco(L, x, y - 0.45, H, aim=(x, y + 0.6, 0.4), energy=E("BANO_MADERA", "230"), cone=80, blend=0.95)
 
 # logo: tres focos en el plafón del nicho rozando el mármol, y dos más para los charcos del piso junto al muro
 for x in (-2.2, 0.0, 2.2):

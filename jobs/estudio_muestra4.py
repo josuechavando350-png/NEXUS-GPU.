@@ -47,3 +47,4 @@ def main():
     os.makedirs("out/muestra", exist_ok=True)
     open("out/muestra/muestra_movimiento.mp4", "wb").write(encode.remote(frames))
     print("listo", len(frames), "cuadros")
+# 1797310640
