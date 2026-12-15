@@ -198,7 +198,11 @@ def m_marble(name, tile, tint, kind="uv", rough_add=0.0):
     v = coords(nt, tile, kind)
     box = kind != "uv"
     c = tex(nt, v, tx("marble_char.jpg"), True, box).outputs["Color"]
-    nt.links.new(mix(nt, c, (*tint, 1.0)), b.inputs["Base Color"])
+    soft = N(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MIX")
+    soft.inputs["Factor"].default_value = E("VETA_SUAVE", "0.35")
+    nt.links.new(c, soft.inputs["A"])
+    soft.inputs["B"].default_value = (0.06, 0.058, 0.055, 1.0)
+    nt.links.new(mix(nt, soft.outputs["Result"], (*tint, 1.0)), b.inputs["Base Color"])
     r = tex(nt, v, tx("marble_char_rough.jpg"), False, box).outputs["Color"]
     nt.links.new(math_node(nt, "ADD", r, rough_add), b.inputs["Roughness"])
     nt.links.new(normal_map(nt, tex(nt, v, tx("marble_char_n.jpg"), False, box).outputs["Color"], 0.35), b.inputs["Normal"])
@@ -215,7 +219,7 @@ def m_floor():
     col = N(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
     col.inputs["Factor"].default_value = 1
     nt.links.new(base, col.inputs["A"])
-    col.inputs["B"].default_value = srgb(int(E("PISO_C", "72")), int(E("PISO_C", "72")) - 3, int(E("PISO_C", "72")) - 6)
+    col.inputs["B"].default_value = srgb(int(E("PISO_C", "50")), int(E("PISO_C", "50")) - 3, int(E("PISO_C", "50")) - 6)
     nt.links.new(col.outputs["Result"], b.inputs["Base Color"])
     r = tex(nt, vd, tx("concrete_floor_worn_001_rough_2k.jpg"), False).outputs["Color"]
     nt.links.new(remap(nt, r, E("PISO_R0", "0.06"), E("PISO_R1", "0.24")), b.inputs["Roughness"])
@@ -365,7 +369,7 @@ def m_glass(name, ui=None):
 
 
 M = {
-    "marble_wall": m_marble("muro_marmol", 5.2, (0.55, 0.55, 0.55)),
+    "marble_wall": m_marble("muro_marmol", E("MURO_TILE", "3.4"), (0.62, 0.61, 0.60)),
     "marble": m_marble("pedestal_marmol", E("PED_TILE", "0.9"), (0.56, 0.55, 0.54), "obj", 0.04),
     "stone": m_marble("piedra", 1.6, (E("PIEDRA", "1.25"), E("PIEDRA", "1.25") * 0.98, E("PIEDRA", "1.25") * 0.96), "obj", 0.12),
     "concrete": m_concrete(),
@@ -799,10 +803,10 @@ def relleno(lado, pos, aim, size, energy):
     area(lado.p(*pos), lado.p(*aim), size, energy)
 
 
-relleno(L1, (0.0, 0.3, 3.8), (0.0, 4.7, 1.5), (5.0, 2.0), E("FILL_BUSTO", "300"))
-relleno(L2, (sw["x"] - 1.2, 0.3, 3.8), (sw["x"] + P_W["u"], 4.1, 1.3), (4.0, 2.0), E("FILL_WEB", "250"))
-relleno(L2, (sk["x"] + 2.4, 0.6, 4.4), (sk["x"] + P_K["u"], 6.0, 2.0), (4.0, 2.0), E("FILL_CUBO", "380"))
-relleno(L3, (sc["x"] - 2.6, 0.6, 4.4), (sc["x"] - 3.46, 6.2, 1.8), (4.0, 2.0), E("FILL_CAMP", "380"))
+relleno(L1, (0.0, 0.3, 3.8), (0.0, 4.7, 1.5), (5.0, 2.0), E("FILL_BUSTO", "240"))
+relleno(L2, (sw["x"] - 1.2, 0.3, 3.8), (sw["x"] + P_W["u"], 4.1, 1.3), (4.0, 2.0), E("FILL_WEB", "200"))
+relleno(L2, (sk["x"] + 2.4, 0.6, 4.4), (sk["x"] + P_K["u"], 6.0, 2.0), (4.0, 2.0), E("FILL_CUBO", "300"))
+relleno(L3, (sc["x"] - 2.6, 0.6, 4.4), (sc["x"] - 3.46, 6.2, 1.8), (4.0, 2.0), E("FILL_CAMP", "300"))
 # ---------------------------------------------------------------- merge by material; planar UVs in metres where none were set
 merged = {}
 for ob, key in PARTS:
