@@ -16,10 +16,11 @@ cache = modal.Volume.from_name("nexus-model-cache", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("git", "libgl1", "libglib2.0-0")
-    .pip_install("torch==2.4.1", "torchvision==0.19.1", index_url="https://download.pytorch.org/whl/cu121")
-    .pip_install("diffusers==0.31.0", "transformers==4.46.3", "accelerate", "einops", "omegaconf", "trimesh",
-                 "pymeshlab", "pygltflib", "xatlas", "opencv-python-headless", "numpy<2", "tqdm", "scikit-image",
-                 "huggingface_hub", "safetensors", "pillow")
+    # todo en una sola instalación, con torch fijo, para que nada lo actualice y rompa torchvision
+    .pip_install("torch==2.4.1", "torchvision==0.19.1", "diffusers==0.31.0", "transformers==4.46.3", "accelerate==1.1.1",
+                 "einops", "omegaconf", "trimesh", "pymeshlab", "pygltflib", "xatlas", "opencv-python-headless",
+                 "numpy<2", "tqdm", "scikit-image", "huggingface_hub<0.27", "safetensors", "pillow",
+                 extra_index_url="https://download.pytorch.org/whl/cu121")
     .run_commands("git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2 /opt/h3d",
                   "pip install --no-deps -e /opt/h3d")
 )
