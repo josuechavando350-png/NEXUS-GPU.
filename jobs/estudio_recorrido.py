@@ -77,7 +77,7 @@ def armar(fmt, tramos):
                     os.symlink(f, dst)
             for tag, (vw, vh), crf in (("", (w, h), 22), ("-s", small, 24)):
                 out = f"{tmp}/t{k}{sentido}{tag}.mp4"
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", f"{d}/%04d.jpg", "-vf", f"scale={vw}:{vh}:flags=lanczos",
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", f"{d}/%04d.jpg", "-vf", f"scale={vw}:{vh}:flags=lanczos,setsar=1",
                                 "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-g", "15", "-keyint_min", "15", "-pix_fmt", "yuv420p",
                                 "-movflags", "+faststart", "-an", out], check=True)
                 files[f"{fmt}/t{k}{sentido}{tag}.mp4"] = open(out, "rb").read()

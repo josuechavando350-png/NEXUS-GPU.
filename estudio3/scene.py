@@ -826,7 +826,7 @@ SC.render.engine = "CYCLES"
 if os.environ.get("MOTOR") == "WORKBENCH":
     SC.render.engine = "BLENDER_WORKBENCH"
     SC.display.shading.light = "STUDIO"
-    SC.display.shading.color_type = "MATERIAL"
+    SC.display.shading.color_type = os.environ.get("COLOR_WB", "MATERIAL")
 if os.environ.get("GPU") == "1":
     prefs = bpy.context.preferences.addons["cycles"].preferences
     for kind in ("OPTIX", "CUDA"):
@@ -896,6 +896,7 @@ def set_cam(fr):
         cam_data.sensor_height = 36
         cam_data.lens = 18 / tv
     cam_data.shift_y = fr["dy"] / (2 * max(th, tv))
+    cam_data.shift_x = fr.get("dx", 0.0) / (2 * max(th, tv))
     focus = fr.get("focus")
     if focus is None:
         dg = bpy.context.evaluated_depsgraph_get()
@@ -905,8 +906,8 @@ def set_cam(fr):
 
 
 def key_frame(k):
-    tv, dy = camino.tangents([k], A)[0]
-    return dict(eye=k["eye"], dir=(k["target"] - k["eye"]).normalized(), tv=tv, dy=dy, focus=k["focus"])
+    tv, dy, dx = camino.tangents([k], A)[0]
+    return dict(eye=k["eye"], dir=(k["target"] - k["eye"]).normalized(), tv=tv, dy=dy, dx=dx, focus=k["focus"])
 
 
 def render_to(path):

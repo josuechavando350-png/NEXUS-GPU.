@@ -34,12 +34,13 @@ def claves(CAMS):
     K.append(key((0.0, -2.6, 3.75), (0.0, -15.6, 0.9), 74, name="entrada", focus=10.0, stop=True))
     K.append(key((0.0, -6.4, 2.9), (0.0, -15.6, 1.2), 64, focus=8.0))
     K.append(hero_key(CAMS["inicio"], "inicio", 6.0))
-    K[-1]["vth"] = 0.36
+    K[-1].update(vth=0.36, hx=0.14, vy=0.17)
     K.append(key((0.0, -10.8, 1.76), (0.0, -15.6, 1.84), 62, name="inicio_cerca"))
     K.append(key((-0.6, -10.4, 1.72), (2.6, -14.0, 1.70), 70))
     K.append(key((-0.9, -10.0, 1.68), (4.2, -6.5, 1.66), 70))
     K.append(key((-0.4, -9.8, 1.64), (0.6, 0.0, 1.70), 64, name="chatbots"))
     K.append(key((-1.1, -6.4, 1.95), (0.25, -1.95, 2.05), 46, name="busto", focus=4.6, stop=True))
+    K[-1].update(hx=0.05, vy=0.05)
     K.append(key((1.6, -5.6, 1.75), (6.0, 1.5, 1.45), 58))
     K.append(key((5.8, -1.2, 1.6), (5.6, 12.0, 1.10), 66, name="web_pasillo"))
     K.append(hero_key(CAMS["web"], "web", 1.9))
@@ -51,9 +52,11 @@ def claves(CAMS):
     K.append(key((10.6, 29.4, 1.62), (5.6, 30.8, 1.50), 70))
     K.append(key((7.25, 33.0, 1.64), (7.0, 26.0, 1.32), 60, name="experiencias_sala"))
     K.append(hero_key(CAMS["experiencias"], "experiencias", 4.5))
+    K[-1].update(hx=0.18, vy=0.17, vth=0.36)
     K.append(key((3.0, 31.6, 1.62), (-2.0, 29.6, 1.45), 64))
     K.append(key((-4.0, 33.0, 1.6), (-6.2, 26.0, 1.30), 62, name="campanas_sala"))
     K.append(hero_key(CAMS["campanas"], "campanas", 4.6))
+    K[-1].update(hx=0.26, vy=0.14)
     K.append(key((-9.6, 30.4, 1.62), (-10.4, 22.0, 1.55), 66))
     K.append(key((-10.4, 24.0, 1.62), (-10.2, 15.0, 1.55), 66))
     K.append(key((-10.0, 18.4, 1.62), (-7.0, 11.0, 1.55), 68))
@@ -62,12 +65,16 @@ def claves(CAMS):
     K.append(key((-6.0, 1.0, 1.64), (-3.4, -7.0, 1.62), 68))
     K.append(key((-2.6, -6.4, 1.70), (0.0, -15.6, 1.82), 64))
     K.append(key((0.0, -9.2, 1.78), (0.0, -15.6, 1.82), 72, name="final", stop=True))
-    K[-1]["vth"] = 0.38
+    K[-1].update(vth=0.38, hx=0.15, vy=0.13)
     return K
 
 
 def tangents(K, out_aspect):
-    """Media tangente vertical y desplazamiento vertical del centro óptico de cada clave para el formato de salida."""
+    """Media tangente vertical y desplazamiento del centro de la vista (dx, dy, en tangentes) de cada clave.
+
+    En las paradas, "hx" (escritorio) y "vy" (celular) recorren la pieza hacia la derecha o hacia arriba, en fracción
+    del cuadro, para dejar libre el lugar del texto. Es un descentrado de lente: la pieza se ve con la misma perspectiva.
+    """
     res = []
     for k in K:
         f, W, H, cx, cy = k["ref"]
@@ -78,7 +85,12 @@ def tangents(K, out_aspect):
         elif out_aspect < 1 and not (k.get("hero") or k["name"]):
             tv_out = math.sqrt(tv_out * tv)      # en vertical, a medio camino entre contener y llenar: sin gran angular exagerado
         dy = (cy - H / 2) / f if out_aspect >= 1 else 0.0   # centro óptico bajo -> desplazar hacia arriba (en vertical, centrado)
-        res.append((tv_out, dy))
+        dx = 0.0
+        if out_aspect >= 1:
+            dx = -k.get("hx", 0.0) * 2 * tv_out * out_aspect
+        else:
+            dy -= k.get("vy", 0.0) * 2 * tv_out
+        res.append((tv_out, dy, dx))
     return res
 
 
@@ -119,9 +131,10 @@ def muestrear(K, out_aspect, n_frames, ang_weight=1.6):
         u = u * u * (3 - 2 * u)
         tv = math.exp(math.log(tg[i0][0]) * (1 - u) + math.log(tg[i1][0]) * u)
         dy = tg[i0][1] * (1 - u) + tg[i1][1] * u
+        dx = tg[i0][2] * (1 - u) + tg[i1][2] * u
         fk = [K[q]["focus"] for q in (i0, i1)]
         focus = None if fk[0] is None and fk[1] is None else ((fk[0] or fk[1]) * (1 - u) + (fk[1] or fk[0]) * u)
-        frames.append(dict(eye=eye, dir=tgt_dir, tv=tv, dy=dy, focus=focus, s=s / total))
+        frames.append(dict(eye=eye, dir=tgt_dir, tv=tv, dy=dy, dx=dx, focus=focus, s=s / total))
     marks = {k["name"]: cost[i] / total for i, k in enumerate(K) if k["name"]}
     return frames, marks
 
@@ -153,9 +166,10 @@ def _frame_at(K, tg, dirs, cost, s):
     u = u * u * (3 - 2 * u)
     tv = math.exp(math.log(tg[i0][0]) * (1 - u) + math.log(tg[i1][0]) * u)
     dy = tg[i0][1] * (1 - u) + tg[i1][1] * u
+    dx = tg[i0][2] * (1 - u) + tg[i1][2] * u
     fk = [K[q]["focus"] for q in (i0, i1)]
     focus = None if fk[0] is None and fk[1] is None else ((fk[0] or fk[1]) * (1 - u) + (fk[1] or fk[0]) * u)
-    return dict(eye=eye, dir=d, tv=tv, dy=dy, focus=focus)
+    return dict(eye=eye, dir=d, tv=tv, dy=dy, dx=dx, focus=focus)
 
 
 def segmentos(K, out_aspect, step=0.11, ang_weight=3.4, min_frames=70, max_frames=240):
