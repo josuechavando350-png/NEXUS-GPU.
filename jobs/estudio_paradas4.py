@@ -36,3 +36,4 @@ def main():
             open(os.path.join("out/paradas", name), "wb").write(data)
             print("guardado", name, len(data) // 1024, "KB", flush=True)
 # 1797309925
+# 1797310139

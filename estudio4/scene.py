@@ -311,7 +311,7 @@ def m_marble_white():
     col.inputs["B"].default_value = (0.2, 0.2, 0.2, 1)
     nt.links.new(col.outputs["Result"], b.inputs["Base Color"])
     nt.links.new(col.outputs["Result"], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = E("LETEM", "0.18")
+    b.inputs["Emission Strength"].default_value = E("LETEM", "0.06")
     b.inputs["Roughness"].default_value = 0.3
     return m
 
@@ -369,15 +369,15 @@ def m_glass(name, ui=None):
 
 
 M = {
-    "marble_wall": m_marble("muro_marmol", E("MURO_TILE", "3.4"), (0.62, 0.61, 0.60)),
-    "marble": m_marble("pedestal_marmol", E("PED_TILE", "0.9"), (0.56, 0.55, 0.54), "obj", 0.04),
+    "marble_wall": m_marble("muro_marmol", E("MURO_TILE", "5.2"), (0.62, 0.61, 0.60)),
+    "marble": m_marble("pedestal_marmol", E("PED_TILE", "1.7"), (0.56, 0.55, 0.54), "obj", 0.04),
     "stone": m_marble("piedra", 1.6, (E("PIEDRA", "1.25"), E("PIEDRA", "1.25") * 0.98, E("PIEDRA", "1.25") * 0.96), "obj", 0.12),
     "concrete": m_concrete(),
     "wood": m_wood(),
     "floor": m_floor(),
     "ceiling": m_ceiling(),
     "gap": m_plain("junta", (8, 8, 8), 0.9),
-    "orange": m_orange(0.12),
+    "orange": m_orange(E("NARANJA_EM", "0.04")),
     "downlight": m_plain("foco", (255, 244, 228), emission=(255, 240, 222), strength=60.0),
     "alu": m_plain("aluminio", (184, 184, 184), 0.24, 1.0, aniso=0.5),
     "bezel": m_plain("bisel", (3, 3, 3), 0.08),
@@ -520,9 +520,9 @@ CIRC = camino4.Circuito(S, R_ESQ)
 STOPS = [
     dict(id="inicio", k=0, x=0.0, h=1.96, f=0.5635, vx=0.500, vy=0.470, caja=(0.30, 0.70), yc=0.48),
     dict(id="busto", k=1, x=0.0, h=1.20, f=0.5635, vx=0.500, vy=0.600, caja=(0.25, 0.79), yc=0.50),
-    dict(id="web", k=2, x=-4.5, h=1.20, f=0.636, vx=0.612, vy=0.506, caja=(0.13, 0.66), yc=0.50),
-    dict(id="experiencias", k=2, x=4.5, h=1.20, f=0.711, vx=0.195, vy=0.640, caja=(0.44, 0.87), yc=0.47),
-    dict(id="campanas", k=3, x=0.0, h=1.20, f=0.700, vx=0.800, vy=0.620, caja=(0.12, 0.55), yc=0.50),
+    dict(id="web", k=2, x=-4.5, h=1.20, f=0.636, vx=0.612, vy=0.506, caja=(0.07, 0.66), yc=0.50),
+    dict(id="experiencias", k=2, x=4.5, h=1.20, f=0.711, vx=0.195, vy=0.640, caja=(0.42, 0.89), yc=0.40),
+    dict(id="campanas", k=3, x=0.0, h=1.20, f=0.700, vx=0.800, vy=0.620, caja=(0.09, 0.62), yc=0.48),
 ]
 for st in STOPS:
     for kk, v in list(st.items()):
@@ -694,7 +694,7 @@ P_K = dict(u=E("PK_U", "3.22"), y0=E("PK_Y", "5.02"), w=E("PK_W", "2.77"), d=E("
 pedestal(L2.M(sk["x"] + P_K["u"], P_K["y0"] + P_K["d"] / 2, 0, 180 + E("PK_YAW", "-8")), P_K["w"], P_K["d"], P_K["h"])
 coloca_en_camara(L2, sk, "cubo_experiencias.glb", {"marco": "stone", "acero": "steel", "hueco": "hole"},
                  lambda objs: min((o.matrix_world @ v.co for o in objs for v in o.data.vertices), key=lambda p: p.z),
-                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.88"))
+                 (E("CUBO_TU", "3.5"), E("CUBO_TD", "6.0"), P_K["h"]), E("CUBO_S", "0.82"))
 
 # ---------------------------------------------------------------- lado 3: gráfica que sube (referencia 5)
 sc = STOPS[3 + 1]
@@ -759,7 +759,7 @@ for x in (-2.2, 0.0, 2.2):
 for x in (-4.4, 4.4):
     foco(L0, x, NF - 0.6, H, aim=(x, NY - 0.6, 0.0), energy=380.0, cone=46, blend=0.7, visible=False)
 pa, pb = L0.p(0, NF - 1.5, 3.2), L0.p(0, NY, 1.8)
-area(pa, pb, (9.0, 1.0), E("LOGO_FILL", "180"))
+area(pa, pb, (9.0, 1.0), E("LOGO_FILL", "120"))
 
 # busto: tres focos rozando el muro de concreto, luz principal sobre la pieza, pasillos laterales
 for x in (-2.65, 0.0, 2.65):
